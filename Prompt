@@ -1,0 +1,275 @@
+Actúa como un ingeniero DFIR senior especializado en CTFs de INCIBE, análisis forense, logs, accesos indebidos, ransomware, Windows, Linux y respuesta a incidentes.
+
+Quiero que me crees un kit de herramientas llamado `ctf-dfir-kit` para usar mañana en una prueba tipo CTF corporativa autorizada. El objetivo es que mi equipo pueda extraer rápidamente información útil de evidencias, logs y ficheros usando comandos simples.
+
+IMPORTANTE:
+- Todo debe ser defensivo/forense, sin explotación, sin persistencia, sin evasión y sin acciones destructivas.
+- El kit debe trabajar sobre evidencias locales: carpetas, logs, EVTX, JSON, CSV, TXT, ZIP extraídos, volcados de logs, exports, etc.
+- No debe modificar evidencias originales. Todo output debe ir a una carpeta `output/`.
+- Debe ser fácil de usar por analistas SOC/DFIR durante un CTF.
+- Prioriza utilidad práctica sobre complejidad.
+- Quiero código funcional, modular y con buen README.
+
+Stack preferido:
+- Python 3.11+
+- Bash opcional para wrappers
+- Dependencias mínimas y justificadas
+- Compatible con Linux/Kali/Ubuntu. Si algo requiere Windows/PowerShell, documentarlo como opcional.
+- CLI principal: `python3 ctfkit.py <comando> <ruta_evidencia> [opciones]`
+
+Crea la estructura completa del proyecto:
+
+ctf-dfir-kit/
+├── ctfkit.py
+├── modules/
+│   ├── ioc_extractor.py
+│   ├── timeline.py
+│   ├── log_analyzer.py
+│   ├── windows_evtx.py
+│   ├── linux_auth.py
+│   ├── web_logs.py
+│   ├── ransomware_hunt.py
+│   ├── user_activity.py
+│   ├── file_triage.py
+│   ├── hash_tools.py
+│   └── report.py
+├── requirements.txt
+├── README.md
+└── examples/
+
+Quiero estos comandos:
+
+1. `triage`
+Analiza una carpeta completa y genera:
+- resumen de tipos de archivo encontrados
+- hashes SHA256
+- ficheros sospechosos
+- ficheros modificados recientemente
+- posibles extensiones de ransomware
+- posibles notas de rescate
+- ejecutables/scripts encontrados
+- output en Markdown y JSON
+
+Ejemplo:
+`python3 ctfkit.py triage ./evidencia`
+
+2. `extract-iocs`
+Extrae IOCs de cualquier carpeta o fichero:
+- IPs públicas y privadas
+- dominios
+- URLs
+- emails
+- hashes MD5/SHA1/SHA256
+- rutas Windows/Linux
+- nombres de usuario si son detectables
+- comandos sospechosos
+- output deduplicado en CSV, JSON y Markdown
+
+Ejemplo:
+`python3 ctfkit.py extract-iocs ./evidencia`
+
+3. `timeline`
+Genera una timeline a partir de:
+- timestamps de ficheros
+- logs Linux
+- logs web
+- CSV/JSON/TXT
+- EVTX si es posible mediante librería opcional
+Debe ordenar eventos por fecha y marcar eventos sospechosos.
+
+Ejemplo:
+`python3 ctfkit.py timeline ./evidencia --from "2025-01-01" --to "2025-12-31"`
+
+4. `linux-auth`
+Analiza logs Linux como:
+- `/var/log/auth.log`
+- `/var/log/secure`
+- logs SSH
+Debe extraer:
+- login exitosos
+- login fallidos
+- fuerza bruta
+- usuarios usados
+- IP origen
+- sudo/su
+- creación/modificación de usuarios
+- comandos sospechosos si aparecen
+
+Ejemplo:
+`python3 ctfkit.py linux-auth ./auth.log`
+
+5. `web-logs`
+Analiza logs Apache/Nginx/IIS si están en texto:
+- IPs más frecuentes
+- códigos HTTP
+- rutas más accedidas
+- user-agents
+- posibles ataques: SQLi, XSS, LFI, RFI, webshell, path traversal, command injection
+- accesos a archivos sospechosos: `.php`, `.aspx`, `.jsp`, `.cgi`, `.sh`, `.bak`, `.zip`, `.sql`
+- timeline de peticiones sospechosas
+
+Ejemplo:
+`python3 ctfkit.py web-logs ./access.log`
+
+6. `ransomware-hunt`
+Busca indicadores típicos de ransomware:
+- extensiones sospechosas
+- notas de rescate
+- muchos ficheros modificados en poco tiempo
+- nombres tipo README, RECOVER, DECRYPT, ransom, locked
+- scripts de borrado de shadow copies
+- comandos sospechosos como vssadmin, bcdedit, wbadmin, cipher, powershell encodedcommand
+- output con hipótesis de infección
+
+Ejemplo:
+`python3 ctfkit.py ransomware-hunt ./evidencia`
+
+7. `windows-events`
+Si se encuentran EVTX o CSV exportados de eventos Windows, analizar eventos importantes:
+- 4624 logon success
+- 4625 logon failed
+- 4634 logoff
+- 4648 explicit credentials
+- 4672 special privileges
+- 4688 process creation
+- 4697 service installed
+- 4720 user created
+- 4728 member added to privileged group
+- 4732 member added to local group
+- 7045 service installed
+- PowerShell logs si existen
+Debe extraer usuarios, IPs, hostnames, procesos y comandos.
+
+Ejemplo:
+`python3 ctfkit.py windows-events ./Security.evtx`
+
+8. `user-activity`
+Intenta reconstruir actividad de usuarios:
+- últimos accesos
+- usuarios vistos en logs
+- comandos ejecutados
+- procesos sospechosos
+- archivos tocados
+- conexiones remotas
+- actividad SSH/RDP/SMB si aparece en logs
+
+Ejemplo:
+`python3 ctfkit.py user-activity ./evidencia`
+
+9. `quick-report`
+Genera un informe Markdown final con:
+- resumen ejecutivo
+- evidencias analizadas
+- hallazgos principales
+- IOCs
+- timeline
+- usuarios implicados
+- hipótesis de ataque
+- preguntas típicas de CTF respondibles
+- próximos pasos
+
+Ejemplo:
+`python3 ctfkit.py quick-report ./evidencia`
+
+10. `grep-suspicious`
+Hace búsqueda rápida de patrones sospechosos:
+- password
+- passwd
+- credential
+- token
+- secret
+- api_key
+- ssh
+- powershell
+- encodedcommand
+- net user
+- vssadmin
+- mimikatz
+- psexec
+- nc.exe
+- certutil
+- curl
+- wget
+- chmod
+- chown
+- sudo
+- base64
+- eval
+- /etc/passwd
+- cmd.exe
+- whoami
+- ipconfig
+- ifconfig
+- netstat
+- ss -tulpn
+
+Ejemplo:
+`python3 ctfkit.py grep-suspicious ./evidencia`
+
+Además quiero:
+
+A) README.md muy práctico con:
+- instalación
+- ejemplos de uso
+- workflow recomendado para CTF
+- qué comando usar según el tipo de evidencia
+- checklist para ransomware
+- checklist para análisis de accesos
+- checklist para logs web
+- checklist para Windows
+- checklist para Linux
+- cómo interpretar outputs
+
+B) Un “CTF Workflow” así:
+
+1. Preservar evidencia y no modificar originales
+2. Ejecutar triage
+3. Extraer IOCs
+4. Generar timeline
+5. Analizar logs específicos según evidencia
+6. Buscar ransomware/accesos/webshells
+7. Revisar usuarios y autenticaciones
+8. Generar quick-report
+9. Responder preguntas del CTF con evidencias
+
+C) Outputs:
+- `output/summary.md`
+- `output/iocs.csv`
+- `output/iocs.json`
+- `output/timeline.csv`
+- `output/suspicious_findings.md`
+- `output/report.md`
+
+D) El código debe tener:
+- manejo de errores
+- mensajes claros por consola
+- colores opcionales si no complican
+- logs de ejecución
+- comentarios útiles
+- funciones pequeñas
+- parsers tolerantes a formatos raros
+- no fallar si un módulo opcional no está instalado
+
+E) Añade patrones de detección útiles para:
+- ransomware
+- brute force SSH
+- brute force RDP
+- webshells
+- reverse shells
+- PowerShell sospechoso
+- LOLBins Windows
+- persistencia básica
+- creación de usuarios
+- escalada de privilegios
+- exfiltración básica
+- compresión sospechosa con zip/rar/7z/tar
+- descargas sospechosas con curl/wget/certutil/powershell
+
+F) Quiero que primero me des:
+1. La estructura del proyecto
+2. El contenido completo de cada archivo
+3. El README completo
+4. Ejemplos de comandos reales
+5. Un mini dataset de ejemplo opcional para probarlo
+
+No me des una explicación genérica. Dame directamente el proyecto completo y funcional.
